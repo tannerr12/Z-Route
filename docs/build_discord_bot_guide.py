@@ -18,9 +18,9 @@ def sty(name, **kw):
 styles = {
     "title":sty("title",fontName="Helvetica-Bold",fontSize=26,leading=30,textColor=NAVY,spaceAfter=7),
     "sub":sty("sub",fontName="Helvetica",fontSize=13,leading=17,textColor=TEAL,spaceAfter=14),
-    "h":sty("h",fontName="Helvetica-Bold",fontSize=11.5,leading=15,textColor=NAVY,spaceBefore=10,spaceAfter=5,keepWithNext=True),
-    "p":sty("p",fontName="Helvetica",fontSize=10,leading=14,textColor=INK,spaceAfter=6),
-    "bullet":sty("bullet",fontName="Helvetica",fontSize=10,leading=14,textColor=INK,leftIndent=14,bulletIndent=1,spaceAfter=4),
+    "h":sty("h",fontName="Helvetica-Bold",fontSize=11.5,leading=15,textColor=NAVY,spaceBefore=7,spaceAfter=4,keepWithNext=True),
+    "p":sty("p",fontName="Helvetica",fontSize=10,leading=13,textColor=INK,spaceAfter=6),
+    "bullet":sty("bullet",fontName="Helvetica",fontSize=10,leading=13,textColor=INK,leftIndent=14,bulletIndent=1,spaceAfter=4),
     "code":sty("code",fontName="Courier",fontSize=9,leading=13,textColor=BLUE,leftIndent=10,spaceAfter=5),
     "box":sty("box",fontName="Helvetica-Bold",fontSize=10,leading=15,textColor=NAVY,backColor=PALE,borderPadding=8,spaceBefore=5,spaceAfter=11),
 }
@@ -34,7 +34,7 @@ def frame(c, doc):
     c.setStrokeColor(colors.HexColor("#cddce7"))
     c.line(54,49,558,49)
     c.setFont("Helvetica",8)
-    c.drawString(54,33,"PUBLIC USER DOCUMENTATION  /  EDITION 1.0")
+    c.drawString(54,33,"PUBLIC USER DOCUMENTATION  /  EDITION 1.1")
     c.drawRightString(558,33,str(doc.page))
     c.restoreState()
 def build():
@@ -55,7 +55,7 @@ def build():
                 story.append(Paragraph(f'<link href="{escape(url)}" color="#005784"><u>{escape(label)}</u></link>',styles["p"]))
             else:
                 story.append(Paragraph(escape(line),styles["p"]))
-    doc=SimpleDocTemplate(str(OUTPUT),pagesize=letter,leftMargin=54,rightMargin=54,topMargin=61,bottomMargin=60,title="Z-Route Discord bot: User Guide",author="Z-Route")
+    doc=SimpleDocTemplate(str(OUTPUT),pagesize=letter,leftMargin=54,rightMargin=54,topMargin=59,bottomMargin=56,title="Z-Route Discord bot: User Guide",author="Z-Route")
     doc.build(story,onFirstPage=frame,onLaterPages=frame)
 if __name__=="__main__":
     build()

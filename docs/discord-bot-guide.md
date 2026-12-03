@@ -1,6 +1,6 @@
 # Z-Route Discord bot
 ## User guide & command reference
-Edition 1.0 | December 3, 2026 | Public documentation
+Edition 1.1 | December 3, 2026 | Public documentation
 
 ! START HERE: In an enabled Discord channel, type /help and select the Z-Route app. The reply is private to you. Follow with /ask, /player, or /recap depending on what you want.
 
@@ -66,9 +66,9 @@ You can also say what a ranking cannot measure: “Explain why this isn't necess
 
 ### Find eligible in-game player records
 > /targets
-> /targets random:true
+> /targets random:true pool:100
 - With no options, the bot shows the five highest observed-power players who pass the Server 125 outside-top-15 qualification and have usable published records.
-- In this edition, random:true samples five distinct results from the top 25 eligible players. Eligibility is applied first; it is not a random sample of the full server.
+- Random mode samples five distinct results from the highest-power eligible players. The default pool is 25; pool:100 widens it to as many as 100. Eligibility is applied first.
 - Check the timestamp and coordinates before using them in-game. A player may have moved or changed guild since publication. The output is not authorization to attack or a claim about current shield status.
 - The command does not scan the game or take any in-game action. If rank or location cannot be verified, treat the result as unavailable rather than filling in the gap.
 
@@ -127,3 +127,133 @@ If you omit the week, /scores uses the latest published week, which may be parti
 The editable source and the PDF are published together at a stable location. When a feature changes, update the command reference and dated edition only after testing the deployed behavior. Verify examples, rendering, and the public download before linking the revision. Do not publish bot tokens, private channels' messages, personal information, or internal deployment details.
 
 ~ Z-Route public site|https://tannerr12.github.io/Z-Route/
+
+[[PAGE]]
+# Command reference I
+## Start here, ask questions, and find players
+! OUTPUT EXAMPLES: These are short illustrative excerpts, not live results or guaranteed wording. Values and available sections depend on the published data.
+
+### /help
+Arguments: none.
+> Input: /help
+> Output: Z-Route quick start • Player lookup • Ask and follow up • Weekly data
+Look for “Only you can see this.” Use this if you're not sure what field to fill out.
+
+### /ask
+- question (required, text): A plain-language game question. Give the subject, metric, and filters when you know them.
+- server (optional, dropdown): A published server used for roster queries and server-wide base upgrades. Most roster queries default to 125.
+> Input: /ask question:Who ranks first and second by power? server:125
+> Output: Server 125 • #1 Badnews · 166,161,336 power
+> Output continued: #2 GAMZE · 144,779,985 power • Published roster
+> Follow-up input: /ask question:What about by kills?
+> Example output: Server 125 • Top 2 by kills • #1 … • #2 …
+Example clarification: “Which server and metric?” Reply with a full prompt if the next message could be ambiguous.
+
+### /player
+- server (optional, dropdown): Choose a server before typing to narrow suggestions. Omit to search available servers.
+- name (optional in the command picker, text): Type at least 2 characters or enter a player ID. Select the exact autocomplete result to open a player card.
+> Input: /player server:125 name:GolferGirl124
+> Output: GolferGirl124 • Server 125 • X 506 / Y 435
+> Output continued: Last seen … • Copy coordinates • Attack History
+If you omit the name, use the resulting picker or guidance instead of expecting a specific player. The card's controls depend on the available data.
+
+### /scan-health
+- server (optional, text): Enter an exact game server ID; omit to see all published servers.
+> Input: /scan-health server:125
+> Output: S125 • Recent • 11,532 observed bases
+> Output continued: Power 11,532/11,532 • Kills 11,143/11,532
+
+[[PAGE]]
+# Command reference II
+## Targets, weekly recaps, and scores
+! The examples on this page are shortened. A live recap can have more pages, different ranking values, or incomplete coverage.
+
+### /targets
+- random (optional, true/false; default false): Pick five different eligible players at random rather than the highest five in order.
+- pool (optional, integer 5 through 100): With random:true, take the candidates from the highest-power eligible players up to this limit. If omitted, random mode uses 25. If there are fewer eligible players, the reported pool will be smaller.
+> Input: /targets
+> Output: Server 125 • Top 5 eligible by observed power
+> Sample row: #1 ExamplePlayer • 67,551,813 power • X 506 / Y 435
+> Input: /targets random:true pool:100
+> Output: Random selection from the highest 100 eligible by observed power.
+Both modes filter the top 15 guilds out first. For older installations without a pool option, use random:true and check the shown pool size.
+
+### /recap
+- week (optional, text): Omit for last completed game week. Use current for week to date or a Monday date in YYYY-MM-DD format for a specific past week.
+- page (optional, integer at least 1): Open a particular report page. Default 1. Next and Previous browse the existing private reply.
+> Input: /recap week:2026-11-23 page:1
+> Output: D3AD weekly recap • Nov 23–29 • Page 1 of …
+> Output continued: Top donors • Coverage: captured days only
+> Input: /recap week:current
+> Output: Current week to date • Partial coverage
+If a section displays a separate current Chopping Block window, use its own dates, not the recap dates.
+
+### /scores
+- view (required, dropdown): Choose Donations or VS.
+- guild (required, text): Enter the published guild name or tag, such as D3AD.
+- week (optional, text): Enter the Monday start date as YYYY-MM-DD. Default is the latest published week.
+> Input: /scores view:Donations guild:D3AD week:2026-11-30
+> Output: D3AD • 2,375,750 observed points • 95 players
+> Output continued: Latest weekly capture … • Measured and derived coverage
+
+[[PAGE]]
+# Command reference III
+## Membership, recruitment, and Frenzy
+
+### /alliance
+- server (required, text): Enter the game server ID.
+- tag (optional, text): Narrow movement to the published alliance tag.
+- days (optional, integer 1 through 3650): Look back that many days from the latest observation.
+> Input: /alliance server:125 tag:D3AD days:7
+> Example output: Server 125 • D3AD • Last 7 observed days
+> Output continued: Matched joins and leaves • Dated movement rows
+
+### /recruitment
+- server (required, text): Enter the game server ID.
+- days (optional, dropdown): Choose 1, 3, 7, or 14 days for the observed activity window.
+> Input: /recruitment server:125 days:7
+> Example output: Server 125 • Published recruitment activity • 7-day window
+> Output continued: Activity counts and link to the recruitment view
+
+### /frenzy
+- date (optional, text): UTC event date, YYYY-MM-DD. Omit to use the latest published event day.
+- server (optional, text): Restrict to one game server ID.
+- guild (optional, text): Restrict to a published guild tag.
+> Input: /frenzy server:125 guild:D3AD
+> Example output: Expedition Frenzy • Latest observed event date
+> Output continued: D3AD player leaderboard • Recorded points • Source
+If the date has no published events, the bot may report unavailable. It does not infer the event didn't run.
+
+### /frenzy-guilds
+- server (optional, text): Restrict to one game server ID.
+- search (optional, text): Search by guild tag, guild name, or player name.
+- snapshot (optional, text): Use a published snapshot ID, or leave blank for the latest available.
+> Input: /frenzy-guilds server:125 search:D3AD
+> Example output: Frenzy guild rankings • S125 • D3AD
+> Output continued: Captured snapshot timestamp • Observed guild points
+
+[[PAGE]]
+# Command reference IV
+## Dashboards, options, and useful output labels
+
+### /views
+- dashboard (optional, dropdown): Opens a named dashboard result. Omit for a guide to available commands and views.
+> Input: /views dashboard:Chopping Block
+> Example output: Chopping Block • Open the published dashboard
+Dropdown choices: World Map, Recruitment, Player Activity, Base Upgrades, Alliance History, Season 1 Guide, VS Analytics, Expedition Frenzy, Frenzy Guilds, Donations, Performance Review, Chopping Block, Scan Health, NAP & Contacts, Tools Hub, and Equipment.
+
+### Read output labels the right way
+- “Last seen” or “observed”: When the underlying record was captured, not where someone is right now.
+- “Current week” or “week to date”: An in-progress period, not a completed weekly total.
+- “Measured” or “raw daily”: Capture rows recorded directly. “Derived” rows are calculated from published snapshots. Keep the two separate when comparing sources.
+- “Unavailable” or “partial”: The requested section or a reliable input is missing. Do not record it as zero.
+- “Current Chopping Block”: The dashboard's default rolling review, displayed with its own dates even in an older recap.
+- “Only you can see this”: Discord’s private-reply indicator. The guide post itself can be visible to the channel.
+
+### A full example workflow
+1. Use /recap for the last completed week and check its coverage.
+2. Switch pages to see the weekly score and membership sections.
+3. Use /player to inspect a highlighted player and verify the latest timestamp.
+4. Ask /ask to explain what a finding means. Supply the server, week, and metric if it asks for more context.
+5. Open the linked dashboard for finer filters and source detail.
+~ Z-Route dashboard|https://tannerr12.github.io/Z-Route/

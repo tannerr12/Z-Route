@@ -34,7 +34,7 @@ def frame(c, doc):
     c.setStrokeColor(colors.HexColor("#cddce7"))
     c.line(54,49,558,49)
     c.setFont("Helvetica",8)
-    c.drawString(54,33,"PUBLIC USER DOCUMENTATION  /  EDITION 1.1")
+    c.drawString(54,33,"PUBLIC USER DOCUMENTATION  /  EDITION 1.2")
     c.drawRightString(558,33,str(doc.page))
     c.restoreState()
 def build():

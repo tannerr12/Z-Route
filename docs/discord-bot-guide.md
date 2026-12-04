@@ -1,6 +1,6 @@
 # Z-Route Discord bot
 ## User guide & command reference
-Edition 1.1 | December 3, 2026 | Public documentation
+Edition 1.2 | December 4, 2026 | Public documentation
 
 ! START HERE: In an enabled Discord channel, type /help and select the Z-Route app. The reply is private to you. Follow with /ask, /player, or /recap depending on what you want.
 
@@ -121,7 +121,7 @@ If you omit the week, /scores uses the latest published week, which may be parti
 - Wrong person: choose the server first, then use the exact name or ID from autocomplete.
 - Report looks empty: check the date range, then /scan-health and the source link. An unavailable section doesn't mean there was no activity.
 - Buttons expired: rerun the command with the same options. Use only the buttons attached to your own reply.
-- Something looks off: share command and arguments, the expected result, the time, and the source link. Remove private information from screenshots.
+- Something looks off? Use /report-issue to describe the command, what you expected, and what happened. See the private report example on the final page.
 
 ### How this guide is maintained
 The editable source and the PDF are published together at a stable location. When a feature changes, update the command reference and dated edition only after testing the deployed behavior. Verify examples, rendering, and the public download before linking the revision. Do not publish bot tokens, private channels' messages, personal information, or internal deployment details.
@@ -257,3 +257,24 @@ Dropdown choices: World Map, Recruitment, Player Activity, Base Upgrades, Allian
 4. Ask /ask to explain what a finding means. Supply the server, week, and metric if it asks for more context.
 5. Open the linked dashboard for finer filters and source detail.
 ~ Z-Route dashboard|https://tannerr12.github.io/Z-Route/
+
+[[PAGE]]
+# Report a problem
+## Send feedback privately to the maintainer
+
+### /report-issue
+Arguments: none. Choose /report-issue under Z-Route. Discord opens the form "Private report to the maintainer" for you. Fill in all three fields and select Submit to send the report for review. Choose Cancel to close the form without sending it.
+
+### What to enter
+- Which slash command? Enter the command name, such as /recap (up to 32 characters).
+- What did you expect? Describe the result you expected (up to 600 characters).
+- What happened instead? Describe what you actually saw (up to 600 characters).
+
+### Fictional example
+> Input: /report-issue
+> Which slash command? /recap
+> What did you expect? After I selected Next on page 1, I expected to see page 2 for the same week.
+> What happened instead? The page number still showed 1 and the same rows appeared.
+> Private confirmation: Your report is saved for private maintainer review.
+
+The maintainer receives the report for later review. Other channel members do not see it. Leave out passwords, tokens, personal information and private chat.

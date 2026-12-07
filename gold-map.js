@@ -7,10 +7,10 @@ function readGoldMap(feed, server) {
     return {points: [], label: 'No published mission observation'};
   }
   const time = ZRouteFreshness.describe(feed.scanned_at_utc);
-  if (!time.known || !['partial', 'complete'].includes(feed.coverage)) throw Error('Invalid mission metadata');
+  if (!time.known || time.time > Date.now() || !['partial', 'complete'].includes(feed.coverage)) throw Error('Invalid mission metadata');
   const points = new Map();
   for (const mission of feed.missions) {
-    if (mission?.rarity !== 'gold' || ![mission.x, mission.y].every(v => Number.isSafeInteger(v) && v >= 0)) {
+    if (mission?.rarity !== 'gold' || ![mission.x, mission.y].every(v => Number.isSafeInteger(v) && v >= 0 && v <= 1000)) {
       throw Error('Invalid gold mission');
     }
     points.set(mission.x + ',' + mission.y, {x: mission.x, y: mission.y});

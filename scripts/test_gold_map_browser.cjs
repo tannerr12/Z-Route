@@ -1,0 +1,68 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+
+// Use synthetic missions and serve only requested public map assets in memory.
+(async () => {
+  const browser = await chromium.launch({channel:'msedge', headless:true});
+  try {
+    for (const width of [1280, 390]) {
+      const page = await browser.newPage({viewport:{width,height:850}, isMobile:width<500, hasTouch:width<500});
+      let scenario = 'partial';
+      const errors = [];
+      page.on('pageerror', e=>errors.push(e.message));
+      await page.route('**/*', async route => {
+        const url=new URL(route.request().url());
+        if(url.hostname!=='map.test')return route.abort();
+        const file=url.pathname.slice(1)||'index.html';
+        if(file.endsWith('gold-spec-ops.json')){
+          if(scenario==='missing')return route.fulfill({status:404,body:''});
+          const mission={rarity:'gold',x:250,y:350};
+          const feed={schema:1,server:'125',coverage:'partial',scanned_at_utc:'2025-01-02T03:04:05Z',missions:[mission,mission]};
+          if(scenario==='malformed')feed.missions[0]={rarity:'silver',x:20,y:20};
+          return route.fulfill({json:feed});
+        }
+        const allowed=/^(index\.html|[a-z-]+\.js|data\/servers\.json|data\/servers\/\d+\/world-players\.csv)$/;
+        if(!allowed.test(file))return route.fulfill({status:404,body:''});
+        return route.fulfill({body:await fs.readFile(path.resolve(file)),contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':'text/csv'});
+      });
+      await page.goto('http://map.test/');
+      await page.waitForFunction(()=>players.length>0);
+      assert(await page.locator('#showPlayers').isChecked());
+      assert(!await page.locator('#showGold').isChecked());
+      await page.locator('#showGold').check();
+      await page.waitForFunction(()=>goldPoints.length===1);
+      assert.match(await page.locator('#goldStatus').innerText(),/partial coverage.*Stale/);
+      assert.match(page.url(),/players%2Cgold/);
+      await page.locator('#showPlayers').uncheck();
+      await page.waitForFunction(()=>goldPoints.length===1);
+      assert.equal(await page.locator('#search').isVisible(),false);
+      assert.equal(await page.evaluate(()=>nearest(100,100)),null);
+      assert.match(page.url(),/layers=gold/);
+      await page.reload();
+      await page.waitForFunction(()=>goldPoints.length===1);
+      assert(!await page.locator('#showPlayers').isChecked());
+      assert.equal(await page.locator('#goldList li').count(),1);
+      assert(await page.evaluate(()=>{const p=project(goldPoints[0]);const rgb=ctx.getImageData(p.x*devicePixelRatio,p.y*devicePixelRatio,1,1).data;return rgb[0]===255&&rgb[1]===209;}));
+      await page.locator('#showGold').uncheck();
+      assert.match(page.url(),/layers=none/);
+      assert.match(await page.locator('#goldStatus').innerText(),/Select a layer/);
+      scenario='malformed';
+      await page.locator('#showGold').check();
+      await page.waitForFunction(()=>document.querySelector('#goldStatus').textContent.includes('invalid'));
+      assert.equal(await page.evaluate(()=>goldPoints.length),0);
+      scenario='missing';
+      await page.locator('#serverFilter').selectOption('115');
+      await page.waitForFunction(()=>document.querySelector('#goldStatus').textContent.includes('S115 · No published'));
+      assert.match(page.url(),/server=115/);
+      await page.locator('#showPlayers').check();
+      await page.locator('#showGold').uncheck();
+      await page.waitForFunction(()=>players.length>0 && players[0].server==='115');
+      assert(await page.locator('#search').isVisible());
+      assert.deepEqual(errors,[]);
+      console.log(width+'px: four layer combinations, marker, deep link, stale/partial, invalid and missing feeds, and server switching passed');
+      await page.close();
+    }
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

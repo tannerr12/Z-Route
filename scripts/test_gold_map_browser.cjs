@@ -36,6 +36,34 @@ const { chromium } = require('playwright-core');
       await page.waitForFunction(()=>goldPoints.length===1);
       assert.match(await page.locator('#goldStatus').innerText(),/partial coverage.*Stale.*scan window.*03:04:05Z.*03:06:00Z/);
       assert.match(page.url(),/players%2Cgold/);
+      // Overlap a player with the mission to exercise both selections.
+      await page.evaluate(()=>{
+        filtered=[{...players[0],...goldPoints[0]}];draw();
+        Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}});
+      });
+      await page.locator('#map').scrollIntoViewIfNeeded();
+      const pin=await page.evaluate(()=>{
+        const q=project(goldPoints[0]),r=canvas.getBoundingClientRect();
+        return {x:r.left+q.x,y:r.top+q.y};
+      });
+      if(width<500)await page.touchscreen.tap(pin.x,pin.y);
+      else await page.mouse.click(pin.x,pin.y);
+      assert.equal(await page.locator('#goldCoords').innerText(),'S125 X:250 Y:350');
+      assert(await page.locator('#goldPlayer').isVisible());
+      await page.locator('#goldCopy button').click();
+      assert.equal(await page.evaluate(()=>window.copied),'Gold Spec Ops [S:125 X:250 Y:350]');
+      await page.locator('#goldPlayer').click();
+      assert(await page.locator('#detail').isVisible());
+      assert(!await page.locator('#goldDialog').isVisible());
+      await page.locator('#goldList summary').click();
+      await page.locator('#goldList button').focus();
+      await page.keyboard.press('Enter');
+      assert(await page.locator('#goldDialog').isVisible());
+      await page.keyboard.press('Escape');
+      assert(!await page.locator('#goldDialog').isVisible());
+      await page.locator('#goldList button').click();
+      await page.locator('#goldClose').click();
+      await page.locator('#goldList summary').click();
       await page.locator('#showPlayers').uncheck();
       await page.waitForFunction(()=>goldPoints.length===1);
       assert.equal(await page.locator('#search').isVisible(),false);

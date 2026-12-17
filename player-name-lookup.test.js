@@ -41,3 +41,32 @@ test('new roster data is classified on each load with no frozen ID list',()=>{
  assert.equal(lookupRows([base(id,'🎈')])[0].player.id,id);
  assert.equal(lookupRows([base(id,'Example',['🎈'])])[0].matches[0].current,false);
 });
+
+test('shows all recorded names and other guilds for qualifying IDs on the selected server only',()=>{
+ const p={...base('137591152765','\u2800',['ftht72'],[
+  {server:'125',player_id:'137591152765',old_name:'Before',new_name:'ftht72'},
+  {server:'124',player_id:'137591152765',old_name:'OtherServer',new_name:'☆'},
+  {server:'125',player_id:'8',old_name:'OtherPlayer',new_name:'★'}
+ ]),server:'125',guild:'D3AD',history:[
+  {username:'FirstName',alliance_tag:'FirstGuild'},
+  {username:'ftht72',alliance_tag:'FirstGuild'},
+  {username:'ftht72',alliance_tag:'MiddleGuild'},
+  {username:'\u2800',alliance_tag:'d3ad'},
+  {username:'',alliance_tag:''},
+  {server:'124',username:'Foreign',alliance_tag:'Away'}
+ ]};
+ const rows=lookupRows([p,{...p,server:'124'}, {...base('7','EasyName'),server:'125',guild:'FirstGuild'}],'125');
+ assert.equal(rows.length,1);
+ assert.deepEqual(rows[0].names.map(n=>n.name),['\u2800','Before','ftht72','FirstName']);
+ assert.deepEqual(rows[0].guilds,{current:'D3AD',past:['MiddleGuild','FirstGuild']});
+ assert.ok(matchesSearch(rows[0],'FirstName'));
+ assert.ok(matchesSearch(rows[0],'FirstGuild'));
+ assert.ok(!matchesSearch(rows[0],'OtherServer'));
+ assert.ok(!matchesSearch(rows[0],'Away'));
+});
+
+test('history snapshots can identify a past hard-to-type name even without an alias or rename entry',()=>{
+ const rows=lookupRows([{...base('1','EasyName'),guild:'Unknown',history:[{username:'☆',alliance_tag:'Old'}]}]);
+ assert.deepEqual(rows[0].matches.map(m=>[m.name,m.current]),[['☆',false]]);
+ assert.deepEqual(rows[0].guilds,{current:'Unknown',past:['Old']});
+});

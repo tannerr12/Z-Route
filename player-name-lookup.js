@@ -25,16 +25,33 @@ function classify(n) {
  return tags;
 }
 
-function lookupRows(players){
+function recordMatchesPlayer(event,p){
+ return event&&(!event.server||String(event.server)===String(p.server))&&
+  (!event.player_id||String(event.player_id)===p.id);
+}
+function recordedGuilds(p,history){
+ const current=typeof p.guild==='string'?p.guild.trim():'';
+ const key=s=>s.toLowerCase();
+ const seen=new Set([key(current),'unknown']);
+ const past=[];
+ for(const e of [...history].reverse()){
+  const tag=typeof e.alliance_tag==='string'?e.alliance_tag.trim():'';
+  if(!tag||seen.has(key(tag)))continue;
+  seen.add(key(tag));past.push(tag);
+ }
+ return {current:current||'Unknown',past};
+}
+function lookupRows(players,server){
  const rows=[];
  for(const p of players){
-  if(!/^\d+$/.test(p.id))continue;
-  const names=new Set([p.rawName,...p.aliases,...p.renameHistory.flatMap(e=>[e.old_name,e.new_name])]);
-  const matches=[...names].filter(n=>typeof n==='string').flatMap(n=>{
-   const reasons=classify(n);
-   return reasons.length?[{name:n,current:n===p.rawName,reasons}]:[];
-  });
-  if(matches.length)rows.push({player:p,matches});
+  if(!/^\d+$/.test(p.id)||(server!=null&&String(p.server)!==String(server)))continue;
+  const history=(p.history||[]).filter(e=>recordMatchesPlayer(e,p));
+  const renames=(p.renameHistory||[]).filter(e=>recordMatchesPlayer(e,p));
+  const names=new Set([p.rawName,...renames.flatMap(e=>[e.old_name,e.new_name]),
+   ...(p.knownNames||p.aliases||[]),...history.map(e=>e.username||undefined)]);
+  const recordedNames=[...names].filter(n=>typeof n==='string').map(n=>({name:n,current:n===p.rawName,reasons:classify(n)}));
+  const matches=recordedNames.filter(n=>n.reasons.length);
+  if(matches.length)rows.push({player:p,matches,names:recordedNames,guilds:recordedGuilds(p,history)});
  }
  const rank=row=>{
   const match=row.matches[0];
@@ -50,7 +67,7 @@ function visibleName(name){
 }
 function matchesSearch(row,value){
  const q=value.trim().toLowerCase();
- return !q||row.player.id.includes(q)||[row.player.rawName,...row.matches.map(m=>m.name)].some(n=>n.toLowerCase().includes(q));
+ return !q||row.player.id.includes(q)||[...row.names.map(n=>n.name),row.guilds.current,...row.guilds.past].some(n=>n.toLowerCase().includes(q));
 }
 return {classify,lookupRows,visibleName,matchesSearch};
 });

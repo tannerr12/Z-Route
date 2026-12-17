@@ -50,6 +50,10 @@
 .quick-name-table code{white-space:nowrap;display:block;margin-bottom:4px}
 .quick-name-table button{min-height:34px;margin:0 4px 3px 0}
 .quick-name-table bdi{white-space:pre-wrap}
+.quick-history-line + .quick-history-line{margin-top:4px}
+.quick-history-label{font-weight:650;color:#becfe2}
+.quick-history-notes{color:#a8c0d9}
+@media(max-width:450px){.quick-name-table th,.quick-name-table td{padding-inline:4px}.quick-name-table button{min-height:36px}}
 .players-off #hard-to-type-players{display:none}
 </style><style>
 #goldDialog{background:#102035;color:#e9f1fc;border:1px solid #8fb4d8;border-radius:12px;max-width:calc(100vw - 32px)}#goldDialog::backdrop{background:#09132199}#goldDialog button,#goldList button{min-height:44px;cursor:pointer}#goldDialog button{margin-right:8px}#goldList button{color:inherit;background:transparent;border:0;text-decoration:underline}
@@ -61,16 +65,16 @@
 <div id="scanSummary" class="scan-summary" aria-label="Last scanned time for each server"></div>
 <details id="hard-to-type-players" class="panel">
 <summary>Hard-to-type player names <span id="quickNameBadge" class="muted"></span></summary>
-<p class="muted quick-name-doc">Browse blank-looking, symbol-only and other hard-to-type names for the selected server, including recorded past names. Updates with the published roster.</p>
-<input id="quickNameSearch" class="quick-name-search" type="search" placeholder="Filter by player ID or name…" aria-label="Filter hard-to-type players by ID or name" autocomplete="off">
+<p class="muted quick-name-doc">Shows only the selected server. Names and guilds are from published roster history, not live status.</p>
+<input id="quickNameSearch" class="quick-name-search" type="search" placeholder="Filter by ID, name or guild…" aria-label="Filter hard-to-type players by ID, name or guild" autocomplete="off">
 <p id="quickNameStatus" class="muted quick-name-count" role="status">Loading roster…</p>
 <div id="quickNameWrap" class="quick-name-wrap" role="region" aria-label="Hard-to-type player results" tabindex="0" hidden>
-<table class="quick-name-table" aria-label="Hard-to-type player names"><thead><tr><th scope="col">Player ID</th><th scope="col">Name and reason</th><th scope="col">Map</th></tr></thead><tbody id="quickNameRows"></tbody></table>
+<table class="quick-name-table" aria-label="Hard-to-type player names"><thead><tr><th scope="col">Player ID</th><th scope="col">Name history</th><th scope="col">Guild history</th></tr></thead><tbody id="quickNameRows"></tbody></table>
 </div></details>
 <div class="layout"><section class="panel"><div class="map-actions"><button id="zoomIn" title="Zoom in">＋</button><button id="zoomOut" title="Zoom out">－</button><button id="resetView">Reset view</button><span class="muted" style="margin:auto 0 auto auto">Wheel to zoom · Drag to pan</span></div><div id="mapWrap" class="map-wrap"><canvas id="map" aria-label="Player location map"></canvas><div id="tip" class="tooltip"></div></div><div class="status"><span id="count" class="muted">Loading players…</span><span id="worldExtent" class="muted">Exact world X/Y · observed extent</span></div><div id="detail" class="detail" hidden></div></section>
 <aside class="panel"><strong>Guilds · Ranked by Power</strong><p class="muted">Total last-recorded power of each guild's observed players. Select a guild to filter the map.</p><p id="guildPowerInfo" class="muted">Loading guild power…</p><input id="guildSearch" type="search" placeholder="Find guild (e.g. D3AD)…" aria-label="Search guilds" autocomplete="off" style="width:100%;background:#15263a;color:#f1f5fa;border:1px solid #40556d;border-radius:9px;padding:10px;margin:0 0 9px"><div id="guildMatchCount" class="muted" aria-live="polite"></div><div id="legend" class="legend"></div><hr style="border:0;border-top:1px solid #30465e;margin:14px 0"><strong>Players</strong><p class="muted">Search above, then select a player to view history.</p><div id="playerResults" class="legend" style="max-height:420px"></div></aside></div>
 <p id="message" class="muted" role="status"></p>
-</main><script src="./player-name-lookup.js"></script><script src="./gold-map.js"></script><script src="./player-share.js?v=20261111-1"></script><script src="./server-freshness.js?v=20261109-1"></script><script src="./guild-power.js?v=20261109-1"></script><script>
+</main><script src="./player-name-lookup.js?v=20261217-history"></script><script src="./gold-map.js"></script><script src="./player-share.js?v=20261111-1"></script><script src="./server-freshness.js?v=20261109-1"></script><script src="./guild-power.js?v=20261109-1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d'),wrap=$('mapWrap'),tip=$('tip');
 let players=[],filtered=[],colors=new Map(),guildCounts=new Map(),hover=null,selected=null,shieldFilter='';
@@ -133,11 +137,12 @@ function normalize(rows){
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>5000||y>5000)continue;
   const observed=(r.roster_snapshot_at_utc||'').trim();
   function jsonArray(field){try{const parsed=JSON.parse(field||'[]');return Array.isArray(parsed)?parsed:[]}catch{return []}}
-  const aliases=jsonArray(r.known_aliases_json).filter(a=>typeof a==='string'&&a.trim());
+  const knownNames=jsonArray(r.known_aliases_json).filter(a=>typeof a==='string'&&a.length);
+  const aliases=knownNames.filter(a=>a.trim());
   if(rawName.trim()&&!aliases.includes(rawName.trim()))aliases.push(rawName.trim());
   const renameHistory=jsonArray(r.name_history_json).filter(e=>e&&typeof e==='object');
   const renameCount=Number(r.observed_name_changes||renameHistory.length)||0;
-  const p={name,rawName,id:pid,server,x,y,aliases,renameHistory,renameCount,
+  const p={name,rawName,id:pid,server,x,y,aliases,knownNames,renameHistory,renameCount,
    guild:(r.alliance_tag||r.alliance_name||'Unknown').trim()||'Unknown',
    level:levelText,numericLevel:Number.isInteger(numLevel)&&numLevel>=1?numLevel:null,
    power:mapStat(r.power),kills:mapStat(r.kills),
@@ -492,28 +497,38 @@ function quickNameButton(text,label,action){
  b.type='button';b.className='copy-coords';b.textContent=text;b.setAttribute('aria-label',label);b.onclick=action;
  return b;
 }
+function quickHistoryLine(root,label,value,note){
+ const line=document.createElement('div'),heading=document.createElement('span'),display=document.createElement('bdi');
+ line.className='quick-history-line';heading.className='quick-history-label';
+ heading.textContent=label;display.textContent=value;
+ line.append(heading,display);
+ if(note){
+  const reason=document.createElement('span');reason.className='quick-history-notes';
+  reason.textContent=' · '+note;line.append(reason);
+ }
+ root.append(line);
+}
 function renderQuickNames(){
  const status=$('quickNameStatus'),body=$('quickNameRows'),wrap=$('quickNameWrap');
- $('quickNameBadge').textContent=quickNameState==='ready'?'('+quickNameRows.length.toLocaleString()+')':'';
+ const server=$('serverFilter').value;
+ $('quickNameBadge').textContent=server?' · S'+server+(quickNameState==='ready'?' ('+quickNameRows.length.toLocaleString()+')':''):'';
  if(!$('hard-to-type-players').open)return;
  const q=$('quickNameSearch').value;
  const rows=quickNameRows.filter(row=>ZRouteNameLookup.matchesSearch(row,q));
  const fragment=document.createDocumentFragment();
- for(const {player:p,matches} of rows){
-  const tr=document.createElement('tr'),id=tr.insertCell(),name=tr.insertCell(),map=tr.insertCell();
+ for(const {player:p,names,guilds} of rows){
+  const tr=document.createElement('tr'),id=tr.insertCell(),name=tr.insertCell(),guild=tr.insertCell();
   const code=document.createElement('code');code.textContent=p.id;
   const copy=quickNameButton('Copy ID','Copy player ID '+p.id,()=>copyText(p.id,copy,status));
   id.append(code,copy);
-  if(!matches.some(m=>m.current)){
-   const current=document.createElement('div');current.textContent='Current: '+p.name;name.append(current);
+  for(const entry of names){
+   quickHistoryLine(name,entry.current?'Current: ':'Past: ',ZRouteNameLookup.visibleName(entry.name),entry.reasons.join('; '));
   }
-  for(const match of matches){
-   const line=document.createElement('div'),display=document.createElement('bdi');
-   display.textContent=ZRouteNameLookup.visibleName(match.name);
-   line.append(match.current?'':'Past: ',display,' · '+match.reasons.join('; '));
-   name.append(line);
-  }
-  map.append(quickNameButton('Find','Find player '+p.id+' on map',()=>{
+  if(!names.some(entry=>!entry.current))quickHistoryLine(name,'','No past names recorded');
+  quickHistoryLine(guild,'Last recorded: ',guilds.current);
+  if(guilds.past.length)for(const tag of guilds.past)quickHistoryLine(guild,'Past: ',tag);
+  else quickHistoryLine(guild,'','No other guilds recorded');
+  id.append(quickNameButton('Find','Find player '+p.id+' on map',()=>{
    $('clear').click();
    $('search').value=p.id;
    filter();detail(p);
@@ -560,7 +575,7 @@ async function loadServer(){
   if(!loaded.length)throw Error('No valid network map records for S'+server);
   if(loaded.some(p=>p.server!==server))throw Error('Published roster contains unexpected server IDs');
   players=loaded;
-  quickNameRows=ZRouteNameLookup.lookupRows(players);quickNameState='ready';renderQuickNames();
+  quickNameRows=ZRouteNameLookup.lookupRows(players,server);quickNameState='ready';renderQuickNames();
   ZRouteFreshness.reconcile(entry,players[0].observed);
   refreshServerFreshness();
   const seed=players.length<=30;

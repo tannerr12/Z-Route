@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Z-Route | VITO Watch</title>
+<style>
+:root{color-scheme:dark;background:#091321;color:#e9f1fc;font:16px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;padding:clamp(15px,4vw,36px)}main{max-width:900px;margin:auto}header{border-bottom:1px solid #30465e;padding-bottom:16px}.label,small,p{color:#b9cce1}.label{font-size:.82rem;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(32px,8vw,53px);margin:0;line-height:1.13}h2{font-size:1.2rem;margin:0 0 8px}a{color:#99ceff}a:focus-visible,summary:focus-visible{outline:2px solid #c6e6ff;outline-offset:3px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:9px;margin:18px 0}.tile,section,details{background:#102035;border:1px solid #30465e;border-radius:12px;padding:14px;margin-block:12px}.tile{margin:0}.tile strong{display:block;font-size:clamp(1.27rem,4vw,1.65rem)}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #30465e;padding:.55rem .55rem;text-align:left;white-space:nowrap}th{color:#bad3eb;font-size:.87rem}tr:last-child td{border-bottom:0}.error{color:#ffc3ab}summary{cursor:pointer}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><div class="label">Z-Route · Server 125</div><h1>VITO Watch</h1><p>Alliance power and roster changes from published scan snapshots.</p></header>
+<p id="status" role="status">Loading published observations…</p>
+<noscript><p>Enable JavaScript to view scan results.</p></noscript>
+<div id="dashboard" hidden>
+<div class="metrics" aria-label="Latest totals">
+  <div class="tile"><small>Observed power</small><strong id="power"></strong></div>
+  <div class="tile"><small>Observed members</small><strong id="members"></strong></div>
+  <div class="tile"><small>Power change</small><strong id="delta"></strong></div>
+</div>
+<section aria-labelledby="roster-title"><h2 id="roster-title">What changed</h2><p id="returning"></p><p id="movement"></p><p id="origins"></p></section>
+<section aria-labelledby="history-title"><h2 id="history-title">Scan history</h2><div class="scroll" tabindex="0" role="region" aria-label="Scrollable scan history"><table>
+<thead><tr><th scope="col">Observed (ET)</th><th scope="col">Power</th><th scope="col">Members</th><th scope="col">Change</th><th scope="col">Joined / left</th></tr></thead><tbody id="history"></tbody></table></div></section>
+</div>
+<details><summary>How to read this page</summary><p>These are observations, not a live roster. Joins and departures count only accounts found in both scans with a confirmed alliance-tag change. An account absent in one scan is not a verified transfer. Power changes alone do not show intent.</p></details>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const int = n => Number.isSafeInteger(n);
+const num = new Intl.NumberFormat('en-CA');
+const compact = new Intl.NumberFormat('en-CA', {notation:'compact', maximumFractionDigits:2});
+const east = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Toronto', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+const signed = n => n===null ? 'Baseline' : (n>0?'+':n<0?'−':'') + compact.format(Math.abs(n));
+const tagOK = s => /^[A-Z0-9]{1,12}$/.test(s);
+function valid(s) {
+ return s && typeof s.at==='string' && Number.isFinite(Date.parse(s.at)) && int(s.power) && s.power>=0 &&
+   int(s.members) && s.members>0 && (s.delta===null||int(s.delta)) && (s.returningDelta===null||int(s.returningDelta)) &&
+   ['joins','departures','uncertain'].every(k=>s[k]===null||(int(s[k])&&s[k]>=0)) &&
+   /^[a-f0-9]{40}$/.test(s.source) && s.origins && typeof s.origins==='object' && !Array.isArray(s.origins) &&
+   Object.entries(s.origins).every(([k,v])=>tagOK(k)&&int(v)&&v>0);
+}
+function render(d) {
+ if (!d || d.server!==125 || d.alliance!=='VITO' || !Array.isArray(d.snapshots) || !d.snapshots.length ||
+     d.snapshots.length>90 || !d.snapshots.every(valid) ||
+     d.snapshots.some((x,i)=>i>0&&Date.parse(x.at)>=Date.parse(d.snapshots[i-1].at))) throw new Error('Invalid snapshots');
+ const rows=d.snapshots, s=rows[0], prev=rows[1];
+ el('power').textContent=num.format(s.power);
+ el('members').textContent=num.format(s.members);
+ el('delta').textContent=signed(s.delta)+(prev && prev.power>0 && s.delta!==null?' ('+((s.delta/prev.power)*100).toFixed(2)+'%)':'');
+ el('returning').textContent=s.returningDelta===null?'This is the first recorded snapshot.':'Members observed in both scans changed by '+signed(s.returningDelta)+' power.';
+ el('movement').textContent=s.joins===null||s.departures===null?'No previous snapshot to compare.':s.joins+' confirmed joined · '+s.departures+' confirmed left'+(s.uncertain?' · '+s.uncertain+' unmatched observations':'')+'.';
+ const origins=Object.entries(s.origins).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ el('origins').textContent=origins.length?'Observed previous alliances: '+origins.map(([k,v])=>k+' ('+v+')').join(', ')+'.':s.joins===null?'':'No transfers from another named alliance were observed in this interval.';
+ for(const row of rows) {
+  const tr=document.createElement('tr');
+  const date=document.createElement('td'), source=document.createElement('a');
+  source.href='https://github.com/tannerr12/Z-Route/blob/'+row.source+'/data/servers/125/world-players.csv';
+  source.textContent=east.format(new Date(row.at));
+  date.append(source);tr.append(date);
+  for(const val of [num.format(row.power),num.format(row.members),signed(row.delta),row.joins===null||row.departures===null?'—':row.joins+' / '+row.departures]){
+   const cell=document.createElement('td');cell.textContent=val;tr.append(cell);
+  }
+  el('history').append(tr);
+ }
+ el('status').textContent='Last scan: '+east.format(new Date(s.at))+' ET. This is not live.';
+ el('dashboard').hidden=false;
+}
+fetch('./data/vito-watch.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Snapshot unavailable');return r.json()}).then(render).catch(()=>{
+ el('status').textContent='Published observations are unavailable. Try refreshing in a moment.';
+ el('status').classList.add('error');
+});
+</script>
+</body>
+</html>

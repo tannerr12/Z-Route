@@ -1,0 +1,42 @@
+{
+  "server": 125,
+  "alliance": "VITO",
+  "snapshots": [
+    {
+      "at": "2026-12-19T12:42:20Z",
+      "power": 3948137581,
+      "members": 99,
+      "delta": -136753518,
+      "returningDelta": -136753518,
+      "joins": 0,
+      "departures": 0,
+      "uncertain": 0,
+      "origins": {},
+      "source": "668436bc07074a640430cbc9330f0504fdc1ea9e"
+    },
+    {
+      "at": "2026-12-18T01:13:46Z",
+      "power": 4084891099,
+      "members": 99,
+      "delta": 9058068,
+      "returningDelta": 9058068,
+      "joins": 0,
+      "departures": 0,
+      "uncertain": 0,
+      "origins": {},
+      "source": "cd05ad9226f2a39e4c243b126192e4395c647716"
+    },
+    {
+      "at": "2026-12-17T15:57:51Z",
+      "power": 4075833031,
+      "members": 99,
+      "delta": null,
+      "returningDelta": null,
+      "joins": null,
+      "departures": null,
+      "uncertain": null,
+      "origins": {},
+      "source": "bbcc5b56bc25544297be657bdd2daf4e7a7aabd6"
+    }
+  ]
+}

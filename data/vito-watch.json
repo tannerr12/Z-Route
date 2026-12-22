@@ -3,6 +3,20 @@
   "alliance": "VITO",
   "snapshots": [
     {
+      "at": "2026-12-22T17:19:34Z",
+      "power": 4130784509,
+      "members": 99,
+      "delta": 348438623,
+      "returningDelta": 346918655,
+      "joins": 1,
+      "departures": 0,
+      "uncertain": 1,
+      "origins": {
+        "LIUH": 1
+      },
+      "source": "69bdeba0618b100c2e53e6d3890b666fe50419ef"
+    },
+    {
       "at": "2026-12-20T16:07:47Z",
       "power": 3782345886,
       "members": 99,
